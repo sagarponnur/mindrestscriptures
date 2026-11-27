@@ -1,0 +1,109 @@
+---
+// src/components/DailyLimitNotice.astro
+interface Props {
+  youtubeUrl?: string;
+}
+
+const { youtubeUrl = 'https://www.youtube.com/@MindRestScriptures' } = Astro.props;
+---
+
+<div id="daily-limit-wrapper" class="daily-limit-wrapper" role="status" aria-live="polite">
+  <!-- Default upfront message shown on Home & every Emotion page -->
+  <p id="daily-info-badge" class="daily-info-badge">
+    🕊️ <strong>1 free personalized audio prayer per day</strong> — crafted fresh for how you feel.
+  </p>
+
+  <!-- Shown when HTTP 429 is returned or today's prayer was already used -->
+  <div id="daily-used-box" class="daily-used-box" hidden>
+    <p id="daily-used-text" class="daily-used-text">
+      You have used your 1 free personalized prayer for today. Come back tomorrow, or listen to our full prayers on YouTube.
+    </p>
+    <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" class="daily-yt-btn">
+      Listen to Free Prayers on YouTube →
+    </a>
+  </div>
+</div>
+
+<style>
+  .daily-limit-wrapper {
+    margin: 14px 0 18px;
+  }
+
+  .daily-info-badge {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #f4f7f4;
+    border: 1px solid #d5e2d5;
+    color: #2f4b34;
+    font-size: 14px;
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  .daily-used-box {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #f4f7f4;
+    border: 1px solid #bfd3bf;
+    color: #263d2a;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .daily-used-text {
+    margin: 0 0 12px;
+    font-size: 15px;
+  }
+
+  .daily-yt-btn {
+    display: inline-block;
+    padding: 9px 16px;
+    border-radius: 8px;
+    background: #3a5a40;
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .daily-yt-btn:hover {
+    background: #2d4732;
+  }
+</style>
+
+<script>
+  const STORAGE_KEY = 'mindrest_prayer_used_date';
+
+  function getTodayKey() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }
+
+  function showDailyLimitUI(customMessage?: string) {
+    const infoBadge = document.getElementById('daily-info-badge');
+    const usedBox = document.getElementById('daily-used-box');
+    const usedText = document.getElementById('daily-used-text');
+
+    if (customMessage && usedText) {
+      usedText.textContent = customMessage;
+    }
+    if (infoBadge) infoBadge.hidden = true;
+    if (usedBox) usedBox.hidden = false;
+  }
+
+  // Expose helpers so your Home & Emotion fetch scripts can trigger them
+  (window as any).markDailyPrayerUsed = (customMessage?: string) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, getTodayKey());
+    } catch {}
+    showDailyLimitUI(customMessage);
+  };
+
+  // On page load, show the "already used" notice if they generated today on another page
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === getTodayKey()) {
+      showDailyLimitUI();
+    }
+  } catch {}
+</script>

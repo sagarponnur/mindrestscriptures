@@ -1,6 +1,7 @@
 ---
 // src/pages/index.astro
 import { emotions } from '../data/emotions.js';
+import DailyLimitNotice from '../components/DailyLimitNotice.astro';
 ---
 <html lang="en">
   <head>
@@ -45,6 +46,11 @@ import { emotions } from '../data/emotions.js';
       #emotion-search:focus {
         border-color: #52b788;
         box-shadow: 0 4px 15px rgba(82, 183, 136, 0.2);
+      }
+      #emotion-search:disabled {
+        background-color: #eef5f0;
+        color: #6b8f7a;
+        cursor: not-allowed;
       }
       
       #search-results {
@@ -121,10 +127,12 @@ import { emotions } from '../data/emotions.js';
 
     <img src="/logo.png" alt="MindRest Scriptures Logo" style="max-width: 250px; margin: 0 auto 10px auto; display: block;" />
   
-    <p style="font-style: italic; color: #40916c; margin-bottom: 30px; font-size: 1.1rem;">
+    <p style="font-style: italic; color: #40916c; margin-bottom: 20px; font-size: 1.1rem;">
       "Find peace for your mind, rooted in His word."
     </p>
     
+    <DailyLimitNotice />
+
     <div class="search-container">
       <input type="text" id="emotion-search" placeholder="Type your emotion (e.g., Anxious)..." autocomplete="off" />
       <ul id="search-results"></ul>
@@ -162,48 +170,86 @@ import { emotions } from '../data/emotions.js';
 
       const emotionsList = JSON.parse(document.getElementById('emotions-data').getAttribute('data-emotions'));
 
+      function lockSearchForToday() {
+        searchInput.disabled = true;
+        searchInput.value = '';
+        searchInput.placeholder = '1 free prayer used today — come back tomorrow';
+        searchResults.style.display = 'none';
+      }
+
+      // If visitor already used today's prayer on this or another page, lock search on load
+      try {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        if (localStorage.getItem('mindrest_prayer_used_date') === todayKey) {
+          lockSearchForToday();
+        }
+      } catch {}
+
       async function fetchAndDisplayPrayer(emotionObj) {
+        let shouldShowResult = true;
+        let lockedToday = false;
+
         // Lock UI during generation
         searchInput.value = `${emotionObj.name} ${emotionObj.emoji}`;
-        searchInput.disabled = true; 
-        searchResults.style.display = 'none'; 
-        
-        resultDiv.style.display = "none";
-        audioContainer.style.display = "none";
-        breatheGuide.style.display = "block"; 
-        
+        searchInput.disabled = true;
+        searchResults.style.display = 'none';
+
+        resultDiv.style.display = 'none';
+        audioContainer.style.display = 'none';
+        breatheGuide.style.display = 'block';
+
         // Pause any currently playing audio
         prayerAudio.pause();
         prayerAudio.currentTime = 0;
-        
+
         try {
-          // IMPORTANT: Update this URL to point to where you host your new PHP file
           const response = await fetch('https://yanissesanabria.com/api/generate.php', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ emotion: emotionObj.name })
           });
-          
-          const data = await response.json();
-          
+
+          const data = await response.json().catch(() => ({}));
+
+          // Daily IP limit hit (HTTP 429)
+          if (response.status === 429) {
+            window['markDailyPrayerUsed']?.(data.error);
+            lockedToday = true;
+            shouldShowResult = false;
+            return;
+          }
+
+          if (!response.ok) {
+            throw new Error(data.error || 'Could not generate prayer.');
+          }
+
           if (data.text) {
-            // Display text
+            // Display prayer text and audio
             resultDiv.innerHTML = data.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            
-            // Load and display audio
             prayerAudio.src = data.audio_url;
-            audioContainer.style.display = "block";
-            
+            audioContainer.style.display = 'block';
+
+            // Mark today's 1 free prayer as used
+            window['markDailyPrayerUsed']?.();
+            lockedToday = true;
           } else {
-            resultDiv.innerHTML = `<span style='color: red;'>Error generating content. Please try again.</span>`;
+            resultDiv.innerHTML = `<span style="color: red;">Error generating content. Please try again.</span>`;
           }
         } catch (error) {
-          resultDiv.innerHTML = `<span style='color: red;'>Network error: ${error.message}</span>`;
+          resultDiv.innerHTML = `<span style="color: red;">Network error: ${error.message}</span>`;
         } finally {
-          // Unlock UI
-          searchInput.disabled = false;
-          breatheGuide.style.display = "none"; 
-          resultDiv.style.display = "block"; 
+          breatheGuide.style.display = 'none';
+
+          if (lockedToday) {
+            lockSearchForToday();
+          } else {
+            searchInput.disabled = false;
+          }
+
+          if (shouldShowResult) {
+            resultDiv.style.display = 'block';
+          }
         }
       }
 
@@ -211,26 +257,26 @@ import { emotions } from '../data/emotions.js';
       searchInput.addEventListener('input', (e) => {
         const query = e.target.value.toLowerCase().trim();
         searchResults.innerHTML = '';
-        
+
         if (query.length >= 3) {
           const matches = emotionsList.filter(em => em.name.toLowerCase().includes(query));
-          
+
           if (matches.length > 0) {
             searchResults.style.display = 'block';
             matches.forEach(match => {
               const li = document.createElement('li');
-              
+
               const textSpan = document.createElement('span');
               textSpan.className = 'text';
               textSpan.textContent = match.name;
-              
+
               const emojiSpan = document.createElement('span');
               emojiSpan.className = 'emoji';
               emojiSpan.textContent = match.emoji;
-              
+
               li.appendChild(textSpan);
               li.appendChild(emojiSpan);
-              
+
               li.addEventListener('click', () => {
                 fetchAndDisplayPrayer(match);
               });
