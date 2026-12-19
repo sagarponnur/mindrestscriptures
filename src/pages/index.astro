@@ -1,4 +1,5 @@
 ---
+import AnalyticsChoice from '../components/AnalyticsChoice.astro';
 // src/pages/index.astro
 import { emotions } from '../data/emotions.js';
 import DailyLimitNotice from '../components/DailyLimitNotice.astro';
@@ -122,6 +123,7 @@ import DailyLimitNotice from '../components/DailyLimitNotice.astro';
       }
     </style>
 <meta name="p:domain_verify" content="1f40b8a1d0062c8330cb4f214d8701a9"/>
+  <meta name="referrer" content="strict-origin" />
   </head>
   <body>
     <div id="emotions-data" data-emotions={JSON.stringify(emotions)} style="display:none;"></div>
@@ -160,6 +162,7 @@ import DailyLimitNotice from '../components/DailyLimitNotice.astro';
         </a>
       </div>
     </footer>
+    <AnalyticsChoice section="home" />
 
     <script>
       const searchInput = document.getElementById('emotion-search');
@@ -232,7 +235,8 @@ import DailyLimitNotice from '../components/DailyLimitNotice.astro';
             audioContainer.style.display = 'block';
 
             // Mark today's 1 free prayer as used
-            window['markDailyPrayerUsed']?.();
+            document.dispatchEvent(new Event('mr:generated'));
+          window['markDailyPrayerUsed']?.();
             lockedToday = true;
           } else {
             resultDiv.innerHTML = `<span style="color: red;">Error generating content. Please try again.</span>`;

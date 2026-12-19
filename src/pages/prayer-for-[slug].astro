@@ -1,4 +1,5 @@
 ---
+import AnalyticsChoice from '../components/AnalyticsChoice.astro';
 // src/pages/prayer-for-[slug].astro
 import { emotions } from '../data/emotions.js';
 import DailyLimitNotice from '../components/DailyLimitNotice.astro';
@@ -67,6 +68,7 @@ if (!emotion) {
         margin: 0 10px;
       }
     </style>
+  <meta name="referrer" content="strict-origin" />
   </head>
   <body style="font-family: sans-serif; text-align: center; padding: 2rem; max-width: 650px; margin: 0 auto;">
     
@@ -114,6 +116,7 @@ if (!emotion) {
         <a href="/directory">Browse All Emotions</a>
       </div>
     </footer>
+    <AnalyticsChoice section="prayer" />
 
     <script>
       const btn = document.getElementById('generate-btn');
@@ -178,6 +181,7 @@ if (!emotion) {
           audioContainer.style.display = 'block';
 
           // Mark today's 1 free prayer as used
+          document.dispatchEvent(new Event('mr:generated'));
           window['markDailyPrayerUsed']?.();
           lockButtonForToday();
 

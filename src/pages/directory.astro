@@ -1,4 +1,5 @@
 ---
+import AnalyticsChoice from '../components/AnalyticsChoice.astro';
 // src/pages/directory.astro
 import { emotions } from '../data/emotions.js';
 ---
@@ -56,6 +57,7 @@ import { emotions } from '../data/emotions.js';
         text-decoration: underline;
       }
     </style>
+  <meta name="referrer" content="strict-origin" />
   </head>
   <body style="font-family: sans-serif; text-align: center; padding: 2rem;">
     
@@ -89,6 +91,7 @@ import { emotions } from '../data/emotions.js';
         <a href="/">&larr; Back to Home</a>
       </div>
     </footer>
+    <AnalyticsChoice section="directory" />
 
   </body>
 </html>
