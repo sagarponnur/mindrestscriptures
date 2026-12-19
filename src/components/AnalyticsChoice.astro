@@ -1,0 +1,89 @@
+---
+const {section} = Astro.props;
+---
+<section id="mr-choice" aria-label="Optional analytics" hidden data-section={section}>
+  <strong>Help improve MindRest Scriptures</strong>
+  <p>With your permission, we use Google Analytics cookies to count visits and prayer plays. You can use all prayers without analytics. Change your choice below at any time.</p>
+  <div><button id="mr-no" type="button">Decline</button> <button id="mr-yes" type="button">Allow analytics</button></div>
+</section>
+<button type="button" id="mr-settings" hidden>Analytics settings</button>
+<style>
+ #mr-choice {margin:1.25rem auto;max-width:28rem;padding:1rem;background:white;border:1px solid #aacaba;border-radius:14px;color:#183d31;font:16px/1.5 system-ui;text-align:left}
+ #mr-choice p {font-size:15px;color:#304d41;margin:.5rem 0 1rem}
+ #mr-choice div {display:flex;flex-wrap:wrap;gap:.6rem}
+ #mr-choice button {flex:auto;padding:.7rem;border-radius:8px;color:white;background:#245941;border:0;font:inherit;cursor:pointer}
+ #mr-settings {background:none;color:#245941;border:0;cursor:pointer;text-decoration:underline;margin:1rem auto;padding:.6rem;font:14px system-ui}
+</style>
+<script is:inline>
+(() => {
+ const box = document.getElementById('mr-choice');
+ const settings = document.getElementById('mr-settings');
+ const key = 'mr_analytics_v1';
+ const id = 'G-B0YBWVRSKS';
+ const section = box.dataset.section;
+ const path = {home:'/',directory:'/directory',prayer:'/prayer'}[section];
+ const page = {
+   page_location:'https://mindrestscriptures.com'+path,
+   page_title:'MindRest Scriptures | '+section,
+   page_referrer:''
+ };
+ let active = false;
+ let choice = null;
+ try { choice = localStorage.getItem(key); } catch {}
+ function show(open) {
+   box.hidden = !open;
+   settings.hidden = open;
+ }
+ function start() {
+   if(active || !path || location.hostname !== 'mindrestscriptures.com' && location.hostname !== 'www.mindrestscriptures.com') return;
+   active = true;
+   window.dataLayer = window.dataLayer || [];
+   function gtag(){ window.dataLayer.push(arguments); }
+   gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+   gtag('set',{...page,allow_google_signals:false,allow_ad_personalization_signals:false});
+   window.dataLayer.push({...page,'gtm.start':Date.now(),event:'gtm.js'});
+   const s = document.createElement('script');
+   s.async = true;
+   s.referrerPolicy = 'no-referrer';
+   s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-MNTDDCFD';
+   document.head.appendChild(s);
+ }
+ function stop() {
+   window['ga-disable-'+id] = true;
+   active = false;
+   for(const pair of document.cookie.split(';')) {
+     const name = pair.trim().split('=')[0];
+     if(name === '_ga' || name.startsWith('_ga_')) {
+       for(const suffix of ['', '; Domain=mindrestscriptures.com'])
+         document.cookie = name+'=; Max-Age=0; Path=/'+suffix;
+     }
+   }
+   location.reload();
+ }
+ function choose(value) {
+   try { localStorage.setItem(key,value); } catch {}
+   show(false);
+   if(value==='yes') start();
+   else if(active) stop();
+   settings.focus({preventScroll:true});
+ }
+ settings.onclick = () => {show(true);document.getElementById('mr-no').focus();};
+ document.getElementById('mr-yes').onclick = () => choose('yes');
+ document.getElementById('mr-no').onclick = () => choose('no');
+ window.addEventListener('storage', e => {
+   if(e.key === key && e.newValue !== 'yes' && active) stop();
+ });
+ show(choice !== 'yes' && choice !== 'no');
+ if(choice === 'yes') start();
+ function record(event) {
+   if(active) window.dataLayer.push({...page,event});
+ }
+ document.addEventListener('mr:generated',()=>record('prayer_generated'));
+ document.getElementById('prayer-audio')?.addEventListener('playing',()=>record('prayer_play'),{once:true});
+ document.addEventListener('click',e=>{
+   const a=e.target.closest('a');
+   if(a?.hostname==='www.youtube.com') record('youtube_click');
+   if(a?.hostname==='rzp.io') record('donation_click');
+ });
+})();
+</script>
