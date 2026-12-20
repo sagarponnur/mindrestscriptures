@@ -1,306 +1,132 @@
 ---
-import AnalyticsChoice from '../components/AnalyticsChoice.astro';
-// src/pages/index.astro
-import { emotions } from '../data/emotions.js';
-import DailyLimitNotice from '../components/DailyLimitNotice.astro';
+import Layout from "../layouts/Layout.astro";
+import Generator from "../components/Generator.astro";
+import Videos from "../components/Videos.astro";
+import { dayNumber, dailyVerse, topics } from "../data/daily.js";
+import {
+  Sunrise,
+  BookOpen,
+  Copy,
+  Check,
+  ArrowRight,
+  Heart,
+  MoonStar,
+  Waves,
+  CloudSun,
+  ArrowUpRight,
+  Share2,
+} from "@lucide/astro";
+export const prerender = true;
+const day = dayNumber();
+const [reference, verse] = dailyVerse(day);
+const icons = [MoonStar, Waves, Heart, CloudSun];
 ---
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>MindRest Scriptures</title>
-    <style is:global>
-      body {
-        font-family: 'Segoe UI', system-ui, sans-serif;
-        background-color: #f2fbf5;
-        color: #1b4332;
-        max-width: 600px;
-        margin: 0 auto;
-        padding: 40px 20px;
-        text-align: center;
-      }
-      h1 { font-weight: 600; margin-bottom: 10px; }
-      p { color: #40916c; margin-bottom: 30px; font-size: 1.1rem; }
-      
-      .search-container {
-        position: relative;
-        width: 100%;
-        max-width: 400px;
-        margin: 0 auto 30px auto;
-        z-index: 50;
-      }
-      
-      #emotion-search {
-        width: 100%;
-        padding: 16px;
-        border: 2px solid #b7e4c7;
-        border-radius: 8px;
-        background-color: #ffffff;
-        color: #2d6a4f;
-        font-size: 16px;
-        outline: none;
-        box-sizing: border-box;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        transition: all 0.2s;
-      }
-      #emotion-search:focus {
-        border-color: #52b788;
-        box-shadow: 0 4px 15px rgba(82, 183, 136, 0.2);
-      }
-      #emotion-search:disabled {
-        background-color: #eef5f0;
-        color: #6b8f7a;
-        cursor: not-allowed;
-      }
-      
-      #search-results {
-        display: none;
-        position: absolute;
-        top: 100%; 
-        left: 0;
-        right: 0;
-        margin-top: 8px; 
-        max-height: 250px;
-        overflow-y: auto;
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.15); 
-        z-index: 100;
-        list-style: none;
-        padding: 8px; 
-        text-align: left;
-      }
-      
-      #search-results li {
-        padding: 12px 16px;
-        border-radius: 8px; 
-        cursor: pointer;
-        color: #1b4332;
-        font-weight: 500;
-        font-size: 16px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        transition: all 0.2s ease;
-      }
-      
-      #search-results li:hover { 
-        background-color: #d1ebd8;
-        transform: translateX(4px);
-        border-left: 4px solid #40916c;
-        color: #112a20;
-      }
-      
-      #search-results li span.emoji {
-        font-size: 20px;
-      }
 
-      #prayer-result {
-        text-align: left; padding: 25px; border-radius: 12px;
-        background-color: #ffffff; box-shadow: 0 4px 20px rgba(0,0,0,0.05);
-        min-height: 120px; line-height: 1.6; border-top: 4px solid #52b788;
-        display: none; animation: fadeIn 1.5s ease-in-out;
-        margin-bottom: 15px; position: relative; z-index: 10;
-        font-size: 1.1rem; white-space: pre-wrap;
-      }
-      
-      @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(10px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      .breathe-circle {
-        width: 60px; height: 60px; border-radius: 50%;
-        background: #a3b18a; margin: 20px auto;
-        display: none; animation: pulse 4s infinite ease-in-out;
-      }
-      @keyframes pulse {
-        0% { transform: scale(1); opacity: 0.8; }
-        50% { transform: scale(1.5); opacity: 0.4; }
-        100% { transform: scale(1); opacity: 0.8; }
-      }
-    </style>
-<meta name="p:domain_verify" content="1f40b8a1d0062c8330cb4f214d8701a9"/>
-  <meta name="referrer" content="strict-origin" />
-  </head>
-  <body>
-    <div id="emotions-data" data-emotions={JSON.stringify(emotions)} style="display:none;"></div>
-
-    <img src="/logo.png" alt="MindRest Scriptures Logo" style="max-width: 250px; margin: 0 auto 10px auto; display: block;" />
-  
-    <p style="font-style: italic; color: #40916c; margin-bottom: 20px; font-size: 1.1rem;">
-      "Find peace for your mind, rooted in His word."
-    </p>
-    
-    <DailyLimitNotice />
-
-    <div class="search-container">
-      <input type="text" id="emotion-search" placeholder="Type your emotion (e.g., Anxious)..." autocomplete="off" />
-      <ul id="search-results"></ul>
-    </div>
-
-    <!-- Loading Animation -->
-    <div id="breathe-guide" class="breathe-circle"></div>
-    
-    <!-- Text Display -->
-    <div id="prayer-result"></div>
-
-    <!-- Premium Audio Player -->
-    <div id="audio-container" style="display: none; margin-top: 20px; text-align: center;">
-      <p style="font-size: 0.9rem; color: #40916c; margin-bottom: 8px;">Listen to your prayer:</p>
-      <audio id="prayer-audio" controls style="width: 100%; max-width: 300px;"></audio>
-    </div>
-
-    <footer style="margin-top: 50px; padding-bottom: 20px; text-align: center; width: 100%;">
-      <div style="display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 15px;">
-        <a href="/directory" style="color: #52b788; text-decoration: none; font-size: 0.9rem;">Browse all emotions</a>
-        <span style="color: #b7e4c7; font-size: 0.9rem;">|</span>
-        <a href="https://rzp.io/rzp/RrXZMZu" target="_blank" style="color: #40916c; text-decoration: none; font-size: 0.9rem; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;">
-          <span>☕</span> Support this project ($5)
-        </a>
+<Layout
+  title="Christian Prayers for Sleep, Anxiety and Peace"
+  description="Find a Christian prayer for how you feel, listen to a personalized audio prayer and read today’s Bible verse."
+  section="home"
+>
+  <section class="scene">
+    <div class="wrap">
+      <div class="intro">
+        <div class="eyebrow">
+          <Sunrise size={20} /> Daily Christian prayer
+        </div>
+        <h1>
+          How are you
+          <br />
+          <em>feeling today?</em>
+        </h1>
+        <p class="lead">
+          Choose a feeling and receive a personal audio prayer rooted in
+          Scripture.
+        </p>
+        <Generator />
       </div>
-    </footer>
-    <AnalyticsChoice section="home" />
-
-    <script>
-      const searchInput = document.getElementById('emotion-search');
-      const searchResults = document.getElementById('search-results');
-      const resultDiv = document.getElementById('prayer-result');
-      const breatheGuide = document.getElementById('breathe-guide');
-      const audioContainer = document.getElementById('audio-container');
-      const prayerAudio = document.getElementById('prayer-audio');
-
-      const emotionsList = JSON.parse(document.getElementById('emotions-data').getAttribute('data-emotions'));
-
-      function lockSearchForToday() {
-        searchInput.disabled = true;
-        searchInput.value = '';
-        searchInput.placeholder = '1 free prayer used today — come back tomorrow';
-        searchResults.style.display = 'none';
-      }
-
-      // If visitor already used today's prayer on this or another page, lock search on load
-      try {
-        const now = new Date();
-        const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        if (localStorage.getItem('mindrest_prayer_used_date') === todayKey) {
-          lockSearchForToday();
-        }
-      } catch {}
-
-      async function fetchAndDisplayPrayer(emotionObj) {
-        let shouldShowResult = true;
-        let lockedToday = false;
-
-        // Lock UI during generation
-        searchInput.value = `${emotionObj.name} ${emotionObj.emoji}`;
-        searchInput.disabled = true;
-        searchResults.style.display = 'none';
-
-        resultDiv.style.display = 'none';
-        audioContainer.style.display = 'none';
-        breatheGuide.style.display = 'block';
-
-        // Pause any currently playing audio
-        prayerAudio.pause();
-        prayerAudio.currentTime = 0;
-
-        try {
-          const response = await fetch('https://yanissesanabria.com/api/generate.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ emotion: emotionObj.name })
-          });
-
-          const data = await response.json().catch(() => ({}));
-
-          // Daily IP limit hit (HTTP 429)
-          if (response.status === 429) {
-            window['markDailyPrayerUsed']?.(data.error);
-            lockedToday = true;
-            shouldShowResult = false;
-            return;
-          }
-
-          if (!response.ok) {
-            throw new Error(data.error || 'Could not generate prayer.');
-          }
-
-          if (data.text) {
-            // Display prayer text and audio
-            resultDiv.innerHTML = data.text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            prayerAudio.src = data.audio_url;
-            audioContainer.style.display = 'block';
-
-            // Mark today's 1 free prayer as used
-            document.dispatchEvent(new Event('mr:generated'));
-          window['markDailyPrayerUsed']?.();
-            lockedToday = true;
-          } else {
-            resultDiv.innerHTML = `<span style="color: red;">Error generating content. Please try again.</span>`;
-          }
-        } catch (error) {
-          resultDiv.innerHTML = `<span style="color: red;">Network error: ${error.message}</span>`;
-        } finally {
-          breatheGuide.style.display = 'none';
-
-          if (lockedToday) {
-            lockSearchForToday();
-          } else {
-            searchInput.disabled = false;
-          }
-
-          if (shouldShowResult) {
-            resultDiv.style.display = 'block';
-          }
-        }
-      }
-
-      // Search functionality
-      searchInput.addEventListener('input', (e) => {
-        const query = e.target.value.toLowerCase().trim();
-        searchResults.innerHTML = '';
-
-        if (query.length >= 3) {
-          const matches = emotionsList.filter(em => em.name.toLowerCase().includes(query));
-
-          if (matches.length > 0) {
-            searchResults.style.display = 'block';
-            matches.forEach(match => {
-              const li = document.createElement('li');
-
-              const textSpan = document.createElement('span');
-              textSpan.className = 'text';
-              textSpan.textContent = match.name;
-
-              const emojiSpan = document.createElement('span');
-              emojiSpan.className = 'emoji';
-              emojiSpan.textContent = match.emoji;
-
-              li.appendChild(textSpan);
-              li.appendChild(emojiSpan);
-
-              li.addEventListener('click', () => {
-                fetchAndDisplayPrayer(match);
-              });
-              searchResults.appendChild(li);
-            });
-          } else {
-            searchResults.style.display = 'none';
-          }
-        } else {
-          searchResults.style.display = 'none';
-        }
-      });
-
-      // Close dropdown if clicking outside
-      document.addEventListener('click', (e) => {
-        if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
-          searchResults.style.display = 'none';
-        }
-      });
-    </script>
-  </body>
-</html>
+    </div>
+  </section>
+  <section id="verse" class="wrap">
+    <div class="versebox">
+      <div class="book">
+        <BookOpen size={34} stroke-width={1.45} />
+      </div>
+      <div>
+        <div class="eyebrow">Verse of the day</div>
+        <blockquote>“{verse}”</blockquote>
+        <cite>{reference} · World English Bible</cite>
+      </div>
+      <div class="verse-actions">
+        <button
+          class="round"
+          id="share"
+          aria-label="Share verse on WhatsApp"
+          title="Share verse on WhatsApp"
+        >
+          <Share2 size={18} />
+        </button>
+        <button
+          class="round"
+          id="copy"
+          aria-label="Copy verse"
+          title="Copy verse"
+        >
+          <Copy size={18} />
+          <Check class="tick" size={18} />
+        </button>
+      </div>
+      <span id="feedback" class="sr" role="status"></span>
+    </div>
+  </section>
+  <section class="wrap section">
+    <div class="heading">
+      <h2>Today’s featured prayers</h2>
+      <a href="/directory">
+        View all 100 <ArrowRight />
+      </a>
+    </div>
+    <div class="topics">
+      {topics(day).map(({ url, title, desc }, i) => {
+        const Icon = icons[i];
+        return (
+          <a href={url}>
+            <Icon size={32} stroke-width={1.5} />
+            <ArrowUpRight class="corner" size={18} />
+            <h3>{title}</h3>
+            <span>{desc}</span>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+  <Videos />
+  <div id="about" class="wrap faq">
+    <h2>About your prayer</h2>
+    <details>
+      <summary>How is my prayer created?</summary>
+      <p>
+        We use AI to create and narrate a Christian prayer based on the feeling
+        you select. You can also read a written prayer or watch a video without
+        using your daily audio prayer.
+      </p>
+    </details>
+    <details>
+      <summary id="sharing">What information do I share?</summary>
+      <p>
+        Search suggestions run in your browser. When you create a prayer, the
+        selected feeling goes to our prayer service on yanissesanabria.com. Keep
+        names and personal details out of the search field. Optional analytics
+        settings are below.
+      </p>
+    </details>
+    <details>
+      <summary>Can I listen again?</summary>
+      <p>
+        You can replay your audio while this page stays open. Your personalized
+        prayer isn’t saved in your browser when you leave. Our YouTube prayers
+        are always available.
+      </p>
+    </details>
+  </div>
+</Layout>
+<script src="../scripts/daily.js"></script>

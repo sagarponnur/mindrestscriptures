@@ -3,16 +3,16 @@ const {section} = Astro.props;
 ---
 <section id="mr-choice" aria-label="Optional analytics" hidden data-section={section}>
   <strong>Help improve MindRest Scriptures</strong>
-  <p>With your permission, we use Google Analytics cookies to count visits and prayer plays. You can use all prayers without analytics. Change your choice below at any time.</p>
+  <p>With your permission, we use Google Analytics cookies to count visits and prayer plays. You can use all prayers without analytics. Change your choice here at any time.</p>
   <div><button id="mr-no" type="button">Decline</button> <button id="mr-yes" type="button">Allow analytics</button></div>
 </section>
 <button type="button" id="mr-settings" hidden>Analytics settings</button>
 <style>
- #mr-choice {margin:1.25rem auto;max-width:28rem;padding:1rem;background:white;border:1px solid #aacaba;border-radius:14px;color:#183d31;font:16px/1.5 system-ui;text-align:left}
- #mr-choice p {font-size:15px;color:#304d41;margin:.5rem 0 1rem}
+ #mr-choice {margin:1.25rem auto;max-width:28rem;padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:14px;color:var(--ink);font:16px/1.5 system-ui;text-align:left}
+ #mr-choice p {font-size:15px;color:var(--muted);margin:.5rem 0 1rem}
  #mr-choice div {display:flex;flex-wrap:wrap;gap:.6rem}
  #mr-choice button {flex:auto;padding:.7rem;border-radius:8px;color:white;background:#245941;border:0;font:inherit;cursor:pointer}
- #mr-settings {background:none;color:#245941;border:0;cursor:pointer;text-decoration:underline;margin:1rem auto;padding:.6rem;font:14px system-ui}
+ #mr-settings {background:none;color:var(--green);border:0;cursor:pointer;text-decoration:underline;margin:1rem auto;padding:.6rem;font:14px system-ui}
 </style>
 <script is:inline>
 (() => {

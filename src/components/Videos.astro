@@ -1,0 +1,239 @@
+---
+import { ArrowUpRight, Play } from "@lucide/astro";
+const before = ["e-8-9BFRKss", "Give God 20 Seconds Before You Sleep Tonight"];
+const groups = {
+  latest: [
+    ["EkQtL2EAjPk", "20-Second Saturday Prayer for Deep Peace"],
+    ["ht93V2smp0I", "Release This Whole Week in 20 Seconds"],
+    before,
+  ],
+  popular: [
+    ["yqiNIqnT0m8", "Night Prayer When You Wake Up at 3 AM"],
+    before,
+    ["ZAeRr63-WvA", "Calming Night Prayer for Deep Sleep & Peace"],
+  ],
+};
+---
+
+<section id="videos">
+  <div class="wrap section">
+    <div class="heading">
+      <h2>Prayers on YouTube</h2>
+      <a
+        href="https://www.youtube.com/@MindRestScriptures"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Visit channel <ArrowUpRight />
+      </a>
+    </div>
+    <div class="switchline">
+      <div role="tablist" aria-label="YouTube prayers">
+        {Object.keys(groups).map((key, i) => (
+          <button
+            role="tab"
+            id={"tab-" + key}
+            aria-controls={"panel-" + key}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+          >
+            {i ? "Popular" : "Latest"}
+          </button>
+        ))}
+      </div>
+      <small id="fresh">Saved selection · Dec 20, 2026</small>
+    </div>
+    {Object.entries(groups).map(([key, items]) => (
+      <div
+        class="clips"
+        role="tabpanel"
+        id={"panel-" + key}
+        aria-labelledby={"tab-" + key}
+        hidden={key !== "latest"}
+      >
+        {items.map(([id, title]) => (
+          <a
+            href={"https://www.youtube.com/watch?v=" + id}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <div class="cover">
+              <img
+                src={"/" + id + ".jpg"}
+                width="480"
+                height="360"
+                loading="lazy"
+                alt=""
+              />
+              <span>
+                <Play size={16} fill="currentColor" />
+              </span>
+            </div>
+            <h3>{title}</h3>
+          </a>
+        ))}
+      </div>
+    ))}
+    <noscript>Visit the channel to see all uploads.</noscript>
+  </div>
+</section>
+<script>
+  const tabs = [
+    ...document.querySelectorAll<HTMLButtonElement>("#videos [role=tab]"),
+  ];
+  function choose(target: HTMLButtonElement) {
+    for (const tab of tabs) {
+      const active = tab === target;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")!)!.hidden =
+        !active;
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => choose(tab);
+    tab.onkeydown = (e) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+      e.preventDefault();
+      const next = tabs[e.key === "Home" ? 0 : e.key === "End" ? 1 : 1 - i];
+      choose(next);
+      next.focus();
+    };
+  });
+  async function refresh() {
+    try {
+      const res = await fetch("/.netlify/functions/prayer-videos", {
+        signal: AbortSignal.timeout(6000),
+      });
+      if (res.status !== 200) return;
+      const data = await res.json();
+      const keys = ["latest", "popular"];
+      if (
+        !Date.parse(data.updatedAt) ||
+        !keys.every(
+          (k) =>
+            Array.isArray(data[k]) &&
+            data[k].length === 3 &&
+            data[k].every(
+              (v: any) =>
+                typeof v.title === "string" && /^[\w-]{11}$/.test(v.id),
+            ),
+        )
+      )
+        return;
+      for (const key of keys) {
+        document
+          .querySelectorAll<HTMLAnchorElement>("#panel-" + key + " a")
+          .forEach((a, i) => {
+            const { id, title } = data[key][i];
+            a.href = "https://www.youtube.com/watch?v=" + id;
+            a.querySelector("h3")!.textContent = title;
+            const picture = data.images?.[id];
+            a.querySelector("img")!.src =
+              typeof picture === "string" &&
+              picture.startsWith("data:image/jpeg;base64,")
+                ? picture
+                : "/night.webp";
+          });
+      }
+      document.getElementById("fresh")!.textContent =
+        "Updated " +
+        new Date(data.updatedAt).toLocaleDateString(undefined, {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        });
+    } catch {
+      /* Keep the local cards when offline. */
+    }
+  }
+  refresh();
+  setInterval(refresh, 3600000);
+</script>
+<style>
+  .switchline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  small {
+    color: var(--muted);
+  }
+  [role="tablist"] {
+    display: flex;
+    background: var(--paper);
+    padding: 4px;
+    border-radius: 32px;
+    border: 1px solid var(--line);
+  }
+  [role="tab"] {
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  [aria-selected="true"] {
+    background: var(--button);
+    color: white;
+  }
+  .clips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .clips a {
+    display: block;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .cover {
+    background: #0c1924;
+    position: relative;
+    aspect-ratio: 1.55;
+    overflow: hidden;
+  }
+  .cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cover span {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    display: grid;
+    place-items: center;
+    color: white;
+    background: #10241ee6;
+    border: 1px solid #ffffff90;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+  }
+  .clips a:hover span {
+    background: #b52525;
+  }
+  .clips h3 {
+    padding: 20px;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 760px) {
+    .clips {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .clips h3 {
+      font-size: 19px;
+      padding: 17px;
+    }
+    .switchline {
+      margin-bottom: 16px;
+    }
+  }
+</style>

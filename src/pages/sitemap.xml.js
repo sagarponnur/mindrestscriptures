@@ -1,3 +1,4 @@
+export const prerender = true;
 // src/pages/sitemap.xml.js
 import { emotions } from '../data/emotions.js';
 

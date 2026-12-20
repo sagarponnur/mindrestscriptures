@@ -1,0 +1,102 @@
+---
+import {
+  AudioLines,
+  Search,
+  ArrowRight,
+  Moon,
+  Cloud,
+  Heart,
+  Wind,
+  ArrowUpRight,
+} from "@lucide/astro";
+const { name = "" } = Astro.props;
+---
+
+<div class="generator" data-emotion={name}>
+  <form id="generate">
+    {!name && (
+      <>
+        <div class="inputbox">
+          <label class="sr" for="feeling">
+            Find a feeling
+          </label>
+          <div class="inputrow">
+            <Search size={21} />
+            <input
+              id="feeling"
+              maxlength="90"
+              placeholder="Try “anxious” or “I can’t sleep”"
+              autocomplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="matches"
+            />
+            <button class="primary" type="submit">
+              <AudioLines />
+              Create prayer
+            </button>
+          </div>
+          <div
+            class="matches"
+            id="matches"
+            role="listbox"
+            aria-label="Feelings"
+            hidden
+          ></div>
+        </div>
+        <div class="chips">
+          {[
+            [Cloud, "Anxious"],
+            [Moon, "Restless"],
+            [Heart, "Lonely"],
+            [Wind, "Stressed"],
+          ].map(([Icon, label]) => (
+            <button type="button" data-pick={label}>
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
+        </div>
+      </>
+    )}
+    {name && (
+      <button class="primary" type="submit">
+        <AudioLines />
+        Create my audio prayer
+      </button>
+    )}
+    <p class="hint">One free personalized audio prayer per day</p>
+  </form>
+  <div id="status" role="status" aria-live="polite"></div>
+  <section id="answer" hidden>
+    <h2 tabindex="-1">Your prayer</h2>
+    <audio
+      id="prayer-audio"
+      aria-label="Listen to your prayer"
+      controls
+      preload="none"
+    ></audio>
+    <p id="audio-error" hidden>
+      Audio is unavailable. You can still read your prayer below.
+    </p>
+    <div id="words"></div>
+  </section>
+  <aside id="limit" hidden>
+    You've used today's personalized prayer. Return tomorrow for another.
+    <br />
+    <a
+      href="https://www.youtube.com/@MindRestScriptures"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Listen on YouTube <ArrowUpRight size={16} />
+    </a>
+  </aside>
+  {!name && (
+    <a href="/directory" class="dirlink">
+      Browse all prayers <ArrowRight size={16} />
+    </a>
+  )}
+</div>
+<script src="../scripts/prayer.js"></script>
