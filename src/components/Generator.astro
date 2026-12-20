@@ -75,13 +75,22 @@ const { name = "" } = Astro.props;
       id="prayer-audio"
       aria-label="Listen to your prayer"
       controls
-      preload="none"
+      preload="metadata"
     ></audio>
     <p id="audio-error" hidden>
       Audio is unavailable. You can still read your prayer below.
     </p>
+    <div class="playtools">
+      <button id="favorite" aria-pressed="false"><Heart size={17}/><span>Save prayer</span></button>
+      <button id="restart">Replay</button>
+      <select id="rate" aria-label="Playback speed">
+        {[0.75,1,1.25,1.5,2].map(r=><option value={r} selected={r===1}>{r}×</option>)}
+      </select>
+    </div>
+    <button class="save-reading" id="return-prayer" hidden>Back to my personalized prayer</button>
     <div id="words"></div>
   </section>
+  {name && <button class="save-reading" id="save-reading" aria-pressed="false"><Heart size={17}/><span>Save written prayer</span></button>}
   <aside id="limit" hidden>
     You've used today's personalized prayer. Return tomorrow for another.
     <br />

@@ -1,0 +1,40 @@
+---
+import {Headphones,Heart,Clock3,CloudRain,Waves,Music2,Leaf,ChevronDown} from "@lucide/astro";
+---
+<section class="comp" aria-label="Prayer tools">
+ <div class="wrap">
+  <div class="rail">
+   <button id="mix" aria-controls="sounds" aria-expanded="false"><Headphones/> Background sounds <ChevronDown size={16}/></button>
+   <button id="library" aria-controls="collection" aria-expanded="false"><Heart/> My prayers</button>
+   <label><Clock3/> <span>Sleep timer</span>
+    <select id="sleep" aria-label="Sleep timer">
+     <option value="0">Off</option>
+     {[5,10,15,30].map(m=><option value={m}>{m} min</option>)}
+    </select><output id="left" aria-live="off"></output>
+   </label>
+   <button id="prayed" title="Mark today as a prayer day"><Leaf/><span>I prayed today</span></button>
+  </div>
+  <div id="sounds" hidden>
+   <div class="tracks">
+    {[[CloudRain,"Rain"],[Waves,"Ocean"],[Music2,"Piano"]].map(([Icon,title])=>(
+     <div class="track">
+      <button aria-pressed="false"><Icon size={20}/>{title}</button>
+      <input type="range" aria-label={title+" volume"} min="0" max="100" value="28"/>
+      <audio loop preload="none" src={"/sounds/"+String(title).toLowerCase()+".mp3"}></audio>
+     </div>
+    ))}
+   </div>
+   <div class="note">Tap a sound to play or pause it. Mix any combination. Keep this page open for the sleep timer. <button id="silence">Stop sounds</button></div>
+  </div>
+  <div id="collection" hidden>
+   <h2>My prayers</h2>
+   <p class="note">Select “I prayed today” once a day to track consecutive prayer days on this device.</p>
+   <label><input type="checkbox" id="remember"/> Remember my last 10 plays on this browser</label>
+   <p class="note">Favorites and optional history save prayer text and audio links on this device. Anyone using this browser can read them. Audio links may expire.</p>
+   <div id="saved"></div>
+   <button id="clear">Clear recent plays</button>
+  </div>
+  <div id="feedback" role="status"></div>
+ </div>
+</section>
+<script src="../scripts/companion.js"></script>

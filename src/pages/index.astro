@@ -1,4 +1,5 @@
 ---
+import Companion from "../components/Companion.astro";
 import Layout from "../layouts/Layout.astro";
 import Generator from "../components/Generator.astro";
 import Videos from "../components/Videos.astro";
@@ -31,7 +32,11 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
     <div class="wrap">
       <div class="intro">
         <div class="eyebrow">
-          <Sunrise size={20} /> Daily Christian prayer
+          <Sunrise size={20} /><span id="greeting">Daily Christian prayer</span>
+          <select id="period" aria-label="Greeting time">
+            <option value="auto">Auto</option>
+            {["Morning","Afternoon","Evening","Night"].map(p=><option>{p}</option>)}
+          </select>
         </div>
         <h1>
           How are you
@@ -46,6 +51,7 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
       </div>
     </div>
   </section>
+  <Companion />
   <section id="verse" class="wrap">
     <div class="versebox">
       <div class="book">
@@ -122,9 +128,9 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
     <details>
       <summary>Can I listen again?</summary>
       <p>
-        You can replay your audio while this page stays open. Your personalized
-        prayer isn’t saved in your browser when you leave. Our YouTube prayers
-        are always available.
+        Choose Save prayer to keep a favorite in My prayers on this browser.
+        You can also enable recent plays there. Audio links may expire,
+        but saved text stays available until you remove it or clear site data.
       </p>
     </details>
   </div>

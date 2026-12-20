@@ -1,0 +1,302 @@
+const $ = (id) => document.getElementById(id);
+const voice = $("prayer-audio");
+const notify = (message) => ($("feedback").textContent = message);
+const storageKey = "mr-companion-v1";
+const defaults = {
+  favorites: [],
+  recent: [],
+  remember: false,
+  period: "auto",
+  streak: 0,
+};
+let state;
+function restore() {
+  state = { ...defaults };
+  try {
+    const data = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(data?.favorites) && Array.isArray(data?.recent))
+      Object.assign(state, data);
+  } catch {}
+}
+restore();
+function store(changes) {
+  const next = { ...state, ...changes };
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(next));
+    state = next;
+    notify("");
+    return true;
+  } catch {
+    notify(
+      "Couldn’t save on this device. Check browser storage and available space.",
+    );
+    return false;
+  }
+}
+
+const period = $("period");
+if (period) {
+  period.value = state.period;
+  period.onchange = () => {
+    store({ period: period.value });
+    clock();
+  };
+}
+function day() {
+  const d = new Date();
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+}
+function clock() {
+  if (period) {
+    const h = new Date().getHours();
+    const auto =
+      h < 5 || h >= 21
+        ? "Night"
+        : h < 12
+          ? "Morning"
+          : h < 17
+            ? "Afternoon"
+            : "Evening";
+    const part = period.value === "auto" ? auto : period.value;
+    $("greeting").textContent =
+      part === "Night" ? "Peaceful night" : "Good " + part.toLowerCase();
+  }
+  const gap = day() - state.last;
+  const count = state.streak;
+  $("prayed").querySelector("span").textContent =
+    gap === 0
+      ? "Prayed · " + count + " day" + (count === 1 ? "" : "s")
+      : gap === 1
+        ? "I prayed today · " + count + "d"
+        : "I prayed today";
+  $("prayed").setAttribute("aria-pressed", String(gap === 0));
+}
+$("prayed").onclick = () => {
+  const d = day();
+  if (state.last === d) return;
+  store({ last: d, streak: state.last === d - 1 ? state.streak + 1 : 1 });
+  clock();
+};
+clock();
+setInterval(clock, 30000);
+window.addEventListener("pageshow", clock);
+for (const id of ["mix", "library"]) {
+  const button = $(id),
+    panel = $(button.getAttribute("aria-controls"));
+  button.onclick = () => {
+    panel.hidden = !panel.hidden;
+    button.setAttribute("aria-expanded", String(!panel.hidden));
+  };
+}
+
+// Keep each background track on a separate gain control, including on mobile.
+let ctx;
+const tracks = [...document.querySelectorAll(".track audio")];
+for (const audio of tracks) {
+  const button = audio.parentElement.querySelector("button");
+  const slider = audio.parentElement.querySelector("input");
+  let gain;
+  function level() {
+    const volume = Number(slider.value) / 100;
+    if (gain) gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.02);
+    else audio.volume = volume;
+  }
+  slider.oninput = level;
+  function reflect() {
+    button.setAttribute("aria-pressed", String(!audio.paused));
+    $("mix").firstElementChild.style.color = tracks.some((t) => !t.paused)
+      ? "var(--gold)"
+      : "";
+  }
+  audio.onplay = audio.onpause = reflect;
+  button.onclick = async () => {
+    if (!audio.paused) return audio.pause();
+    try {
+      if (window.AudioContext) {
+        ctx ??= new AudioContext();
+        if (!gain) {
+          gain = ctx.createGain();
+          ctx
+            .createMediaElementSource(audio)
+            .connect(gain)
+            .connect(ctx.destination);
+        }
+        await ctx.resume();
+      }
+      level();
+      await audio.play();
+    } catch {
+      notify("Unable to start this sound. Please try again.");
+    }
+  };
+}
+function silence() {
+  tracks.forEach((t) => t.pause());
+}
+$("silence").onclick = silence;
+let deadline = 0;
+function countdown() {
+  const seconds = Math.ceil((deadline - Date.now()) / 1000);
+  if (deadline && seconds <= 0) {
+    voice.pause();
+    silence();
+    deadline = 0;
+    $("sleep").value = "0";
+    notify("Sleep timer finished. All audio paused.");
+  }
+  $("left").textContent = deadline
+    ? Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")
+    : "";
+}
+$("sleep").onchange = () => {
+  const minutes = Number($("sleep").value);
+  deadline = minutes ? Date.now() + minutes * 60000 : 0;
+  notify("");
+  countdown();
+};
+setInterval(countdown, 1000);
+document.addEventListener("visibilitychange", () => {
+  clock();
+  countdown();
+});
+$("rate").onchange = () => (voice.playbackRate = Number($("rate").value));
+voice.addEventListener(
+  "loadedmetadata",
+  () => (voice.playbackRate = Number($("rate").value)),
+);
+$("restart").onclick = () => {
+  voice.currentTime = 0;
+  voice
+    .play()
+    .catch(() =>
+      notify("Couldn’t replay audio. Your prayer is still available to read."),
+    );
+};
+
+// Store only chosen items, with text as a fallback for expired audio.
+let current, sessionPrayer;
+const written = $("save-reading") && {
+  id: location.pathname,
+  title: document.querySelector("h1").innerText,
+  text: document.querySelector(".written").innerText,
+  url: "",
+};
+function favorite(item) {
+  return state.favorites.some((f) => f.id === item.id);
+}
+function toggle(item) {
+  if (!item) return;
+  const favorites = favorite(item)
+    ? state.favorites.filter((f) => f.id !== item.id)
+    : [item, ...state.favorites];
+  store({ favorites });
+  render();
+}
+$("favorite").onclick = () => toggle(current);
+if (written) $("save-reading").onclick = () => toggle(written);
+document.addEventListener("mr:generated", (e) => {
+  current = {
+    id: String(Date.now()),
+    title: "Prayer · " + e.detail + " · " + new Date().toLocaleDateString(),
+    text: $("words").textContent,
+    url: voice.getAttribute("src") || "",
+  };
+  sessionPrayer = current;
+  $("answer").querySelector("h2").textContent = "Your prayer";
+  render();
+});
+function read(item) {
+  current = item;
+  voice.pause();
+  voice.removeAttribute("src");
+  voice.hidden = true;
+  $("audio-error").hidden = true;
+  if (/^https:\/\//i.test(item.url)) {
+    voice.src = item.url;
+    voice.hidden = false;
+  }
+  $("answer").hidden = false;
+  $("words").textContent = item.text;
+  const heading = $("answer").querySelector("h2");
+  heading.textContent = item.title;
+  heading.focus({ preventScroll: true });
+  $("answer").scrollIntoView({ block: "start" });
+  render();
+}
+$("remember").onchange = (e) => {
+  store({ remember: e.target.checked });
+  render();
+};
+voice.addEventListener("playing", () => {
+  if (!state.remember || !current || current.id === state.recent[0]?.id) return;
+  store({
+    recent: [current, ...state.recent.filter((p) => p.id !== current.id)].slice(
+      0,
+      10,
+    ),
+  });
+  render();
+});
+$("clear").onclick = () => {
+  store({ recent: [] });
+  render();
+};
+function render() {
+  $("return-prayer").hidden =
+    !sessionPrayer || current?.id === sessionPrayer.id;
+  $("remember").checked = state.remember;
+  $("clear").hidden = !state.recent.length;
+  for (const [id, item, label] of [
+    ["favorite", current, "Save prayer"],
+    ["save-reading", written, "Save written prayer"],
+  ]) {
+    if (!item) continue;
+    $(id).setAttribute("aria-pressed", String(favorite(item)));
+    $(id).querySelector("span").textContent = favorite(item)
+      ? "Saved · Remove"
+      : label;
+  }
+  const box = $("saved");
+  box.replaceChildren();
+  for (const [title, items] of [
+    ["Favorites", state.favorites],
+    ["Recently played", state.recent],
+  ]) {
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+    box.append(heading);
+    if (!items.length)
+      box.append(
+        title === "Favorites"
+          ? "Save a written or personalized prayer to find it here."
+          : "No recent plays saved.",
+      );
+    for (const item of items) {
+      const row = document.createElement("div"),
+        open = document.createElement("button"),
+        action = document.createElement("button");
+      row.className = "saved-row";
+      open.textContent = item.title;
+      open.onclick = () => read(item);
+      action.textContent = favorite(item) ? "Unfavorite" : "Favorite";
+      action.onclick = () => toggle(item);
+      row.append(open, action);
+      box.append(row);
+    }
+  }
+}
+render();
+
+$("return-prayer").onclick = () => read(sessionPrayer);
+function sync() {
+  restore();
+  if (period) period.value = state.period;
+  clock();
+  render();
+}
+window.addEventListener("storage", (e) => {
+  if (!e.key || e.key === storageKey) sync();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) sync();
+});

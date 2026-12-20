@@ -163,12 +163,17 @@ form.onsubmit = async (e) => {
     const data = await response.json();
     if (typeof data.text !== "string" || !data.text.trim()) throw Error();
     el("words").textContent = data.text.replace(/\*\*(.*?)\*\*/g, "$1");
+    audio.hidden = true;
+    el("audio-error").hidden = true;
+    audio.pause();
+    audio.removeAttribute("src");
     if (
       typeof data.audio_url === "string" &&
       /^https:\/\//i.test(data.audio_url)
-    )
+    ) {
+      audio.hidden = false;
       audio.src = data.audio_url;
-    else {
+    } else {
       audio.hidden = true;
       el("audio-error").hidden = false;
     }
@@ -176,7 +181,9 @@ form.onsubmit = async (e) => {
     el("answer").hidden = false;
     lock();
     el("answer").querySelector("h2").focus();
-    document.dispatchEvent(new Event("mr:generated"));
+    document.dispatchEvent(
+      new CustomEvent("mr:generated", { detail: emotion }),
+    );
   } catch {
     status.textContent =
       "We couldn’t load your prayer. Please try again or listen on YouTube.";
