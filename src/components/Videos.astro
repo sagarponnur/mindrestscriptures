@@ -1,4 +1,5 @@
 ---
+import { videoTitle } from "../data/video-title.js";
 import { ArrowUpRight, Play } from "@lucide/astro";
 const before = ["e-8-9BFRKss", "Give God 20 Seconds Before You Sleep Tonight"];
 const groups = {
@@ -69,7 +70,7 @@ const groups = {
                 <Play size={16} fill="currentColor" />
               </span>
             </div>
-            <h3>{title}</h3>
+            <h3>{videoTitle(title)}</h3>
           </a>
         ))}
       </div>
@@ -78,6 +79,7 @@ const groups = {
   </div>
 </section>
 <script>
+  import { videoTitle } from "../data/video-title.js";
   const tabs = [
     ...document.querySelectorAll<HTMLButtonElement>("#videos [role=tab]"),
   ];
@@ -127,7 +129,7 @@ const groups = {
           .forEach((a, i) => {
             const { id, title } = data[key][i];
             a.href = "https://www.youtube.com/watch?v=" + id;
-            a.querySelector("h3")!.textContent = title;
+            a.querySelector("h3")!.textContent = videoTitle(title);
             const picture = data.images?.[id];
             a.querySelector("img")!.src =
               typeof picture === "string" &&
@@ -220,7 +222,9 @@ const groups = {
     background: #b52525;
   }
   .clips h3 {
-    padding: 20px;
+    font: 550 16px/1.45 "DM Sans Variable", Arial, sans-serif;
+    letter-spacing: normal;
+    padding: 14px 17px 16px;
     overflow-wrap: anywhere;
   }
   @media (max-width: 760px) {
@@ -229,8 +233,8 @@ const groups = {
       gap: 18px;
     }
     .clips h3 {
-      font-size: 19px;
-      padding: 17px;
+      font-size: 15px;
+      padding: 12px 15px 14px;
     }
     .switchline {
       margin-bottom: 16px;

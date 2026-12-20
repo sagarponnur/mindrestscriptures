@@ -6,6 +6,8 @@ import "../styles/site.css";
 import { Moon, Sun, Menu, Heart, Play, ArrowUpRight } from "@lucide/astro";
 import AnalyticsChoice from "../components/AnalyticsChoice.astro";
 const { title, description, section } = Astro.props;
+const origin = "https://mindrestscriptures.com";
+const canonical = origin + (Astro.url.pathname.replace(/\/$/, "") || "/");
 const nav = [
   ["Home", "/"],
   ["All prayers", "/directory"],
@@ -24,14 +26,25 @@ const nav = [
     <link rel="icon" href="/favicon.png" />
     <title>{title} | MindRest Scriptures</title>
     <meta name="description" content={description} />
-    <link
-      rel="canonical"
-      href={
-        "https://mindrestscriptures.com" +
-        (Astro.url.pathname.replace(/\/$/, "") || "/")
-      }
-    />
-    <script is:inline>
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title + " | MindRest Scriptures"} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content="MindRest Scriptures" />
+    <meta property="og:image" content={origin + "/dawn.webp"} />
+    <meta property="og:image:alt" content="Sunrise over a quiet mountain lake" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {section === "home" && (
+      <script type="application/ld+json" is:inline set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "MindRest Scriptures",
+        url: origin + "/",
+        inLanguage: "en-US"
+      })} />
+    )}
+    <script is:inline define:vars={{ hasScene: section === "home" || section === "prayer" }}>
       try {
         document.documentElement.dataset.theme =
           localStorage.getItem("mr_theme") ||
@@ -39,6 +52,14 @@ const nav = [
             ? "dark"
             : "light");
       } catch {}
+      if (hasScene) {
+        const image = document.createElement("link");
+        image.rel = "preload";
+        image.as = "image";
+        image.fetchPriority = "high";
+        image.href = document.documentElement.dataset.theme === "dark" ? "/night.webp" : "/dawn.webp";
+        document.head.append(image);
+      }
     </script>
   </head>
   <body>
