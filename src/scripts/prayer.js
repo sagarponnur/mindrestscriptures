@@ -24,6 +24,14 @@ function check() {
     locked = localStorage.getItem(key) || locked;
   } catch {}
   form.hidden = locked === today();
+  const invitation = el("prayer-invitation");
+  if (invitation) {
+    invitation.hidden = form.hidden;
+    el("prayer-prompt").hidden = form.hidden;
+    el("prayer-rest").hidden = !form.hidden;
+    el("prayer-next").hidden = !form.hidden;
+    return;
+  }
   el("limit").hidden = !form.hidden;
 }
 function lock() {

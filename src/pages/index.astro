@@ -39,13 +39,19 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
           </select>
         </div>
         <h1>
-          How are you
-          <br />
-          <em>feeling today?</em>
+          <span id="prayer-invitation">How are you<br /><em>feeling today?</em></span>
+          <span id="prayer-rest" hidden>Be still<br /><em>and rest.</em></span>
         </h1>
-        <p class="lead">
+        <p class="lead" id="prayer-prompt">
           Choose a feeling and receive a personal audio prayer rooted in
           Scripture.
+        </p>
+        <p class="lead" id="prayer-next" hidden>
+          You can create another personal prayer tomorrow.
+          <br />
+          <a class="dirlink" href="#verse">Read today’s verse <ArrowRight size={16} /></a>
+          <br />
+          <a class="dirlink" href="#videos">Listen on YouTube <ArrowRight size={16} /></a>
         </p>
         <Generator />
       </div>
