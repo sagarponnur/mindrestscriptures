@@ -20,7 +20,7 @@ test("four per day, all 100 routes once per cycle", () => {
   for (const path of urls) assert(existsSync("dist" + path + "/index.html"));
   assert.equal(
     readFileSync("dist/sitemap.xml", "utf8").match(/<loc>/g).length,
-    102,
+    106,
   );
 });
 test("channel feed covers multiple pages, excludes private and upcoming, sorts numerically", async () => {

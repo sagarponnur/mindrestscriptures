@@ -18,6 +18,10 @@ export async function GET() {
     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url><loc>${baseUrl}/</loc></url>
       <url><loc>${baseUrl}/directory/</loc></url>
+      <url><loc>${baseUrl}/about/</loc></url>
+      <url><loc>${baseUrl}/contact/</loc></url>
+      <url><loc>${baseUrl}/privacy/</loc></url>
+      <url><loc>${baseUrl}/terms/</loc></url>
       ${emotionUrls}
     </urlset>`;
 

@@ -8,7 +8,7 @@ const origin = "https://mindrestscriptures.com";
 const urls = new Set(Array.from(read("sitemap.xml").matchAll(/<loc>([^<]+)<\/loc>/g), m => m[1]));
 
 test("Sitemap, canonical, social and internal links use final URLs", () => {
-  assert.equal(urls.size, 102);
+  assert.equal(urls.size, 106);
   for (const url of urls) {
     assert(url.startsWith(origin + "/") && url.endsWith("/"), url);
     const page = read(new URL(url).pathname.slice(1) + "index.html");
@@ -29,5 +29,23 @@ test("All nine legacy redirects ship and lead to current prayer pages", () => {
     const [, target, code] = rule.split(/\s+/);
     assert.equal(code, "301");
     assert(urls.has(origin + target), target);
+  }
+});
+
+test("Information pages have email links, unique titles and footer navigation", () => {
+  const paths = ["about", "contact", "privacy", "terms"];
+  const titles = new Set();
+  for (const path of paths) {
+    const html = read(path + "/index.html");
+    assert(urls.has(origin + "/" + path + "/"));
+    assert(html.includes('href="mailto:hello@mindrestscriptures.com"'));
+    assert.equal((html.match(/<h1\b/g) || []).length, 1);
+    titles.add(html.match(/<title>([^<]+)<\/title>/)[1]);
+  }
+  assert.equal(titles.size, paths.length);
+  for (const url of urls) {
+    const html = read(new URL(url).pathname.slice(1) + "index.html");
+    const footer = html.split("<footer>")[1].split("</footer>")[0];
+    for (const path of paths) assert(footer.includes('href="/' + path + '/"'), url);
   }
 });

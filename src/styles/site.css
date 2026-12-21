@@ -889,6 +889,18 @@ body #mr-settings {
     margin-top: 15px;
   }
 }
+.site-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 24px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.site-info a { padding: 7px 0; }
+.site-info a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .credits {
   font-size: 13px;
   color: var(--muted);

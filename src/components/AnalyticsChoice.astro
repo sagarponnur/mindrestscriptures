@@ -21,7 +21,7 @@ const {section} = Astro.props;
  const key = 'mr_analytics_v1';
  const id = 'G-B0YBWVRSKS';
  const section = box.dataset.section;
- const path = {home:'/',directory:'/directory',prayer:'/prayer'}[section];
+ const path = {home:'/',directory:'/directory',prayer:'/prayer',about:'/about/',contact:'/contact/',privacy:'/privacy/',terms:'/terms/'}[section];
  const page = {
    page_location:'https://mindrestscriptures.com'+path,
    page_title:'MindRest Scriptures | '+section,

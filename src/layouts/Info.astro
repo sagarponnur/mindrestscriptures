@@ -1,0 +1,35 @@
+---
+import Layout from "./Layout.astro";
+import { ArrowLeft, Mail } from "@lucide/astro";
+const { title, description, section, intro } = Astro.props;
+const email = "hello@mindrestscriptures.com";
+---
+<Layout {title} {description} {section}>
+  <article class="wrap info">
+    <a href="/" class="back"><ArrowLeft size={16}/> Home</a>
+    <h1>{title}</h1>
+    {["privacy", "terms"].includes(section) && <small>Last updated <time datetime="2026-12-21">21 December 2026</time></small>}
+    <p class="summary">{intro}</p>
+    {section === "contact" && <a class="email" href={"mailto:" + email}><Mail size={19}/>{email}</a>}
+    <div class="copy"><slot /></div>
+    {section !== "contact" && (
+      <aside>
+        <h2>{section === "privacy" ? "Privacy questions or requests" : "Get in touch"}</h2>
+        <a class="email" href={"mailto:" + email}><Mail size={19}/>{email}</a>
+      </aside>
+    )}
+  </article>
+</Layout>
+<style>
+  .info { max-width: 720px; padding-block: clamp(28px,6vw,72px); font-size: 17px; line-height:1.75; }
+  .info h1 { font-size:clamp(38px,6vw,62px); margin-block:24px 18px; text-wrap:balance; }
+  small { display:block; margin-bottom:16px; color:var(--muted); }
+  .summary { color:var(--muted); font-size:clamp(18px,2vw,21px); margin:0 0 20px; }
+  .copy { margin-top:32px; border-top:1px solid var(--line); }
+  .info :global(h2) { font-size:clamp(23px,3vw,29px); margin:32px 0 10px; }
+  .copy :global(p) { margin:0 0 14px; }
+  .copy :global(a), .email { display:inline; color:var(--green); font-weight:600; text-decoration:underline; text-underline-offset:4px; overflow-wrap:anywhere; }
+  .email svg { vertical-align:middle; margin-right:8px; }
+  aside { background:var(--tint); padding:clamp(16px,4vw,28px); border-radius:18px; margin-top:36px; }
+  aside h2 { margin-top:0; }
+</style>
