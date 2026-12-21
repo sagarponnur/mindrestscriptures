@@ -7,10 +7,11 @@ import { Moon, Sun, Menu, Heart, Play, ArrowUpRight } from "@lucide/astro";
 import AnalyticsChoice from "../components/AnalyticsChoice.astro";
 const { title, description, section } = Astro.props;
 const origin = "https://mindrestscriptures.com";
-const canonical = origin + (Astro.url.pathname.replace(/\/$/, "") || "/");
+const pagePath = Astro.url.pathname.replace(/\/+$/, "") + "/";
+const canonical = origin + pagePath;
 const nav = [
   ["Home", "/"],
-  ["All prayers", "/directory"],
+  ["All prayers", "/directory/"],
   ["Daily verse", "/#verse"],
   ["Videos", "/#videos"],
 ];
@@ -76,7 +77,7 @@ const nav = [
           {nav.map(([label, url]) => (
             <a
               href={url}
-              aria-current={Astro.url.pathname === url ? "page" : undefined}
+              aria-current={pagePath === url ? "page" : undefined}
             >
               {label}
             </a>
@@ -119,7 +120,7 @@ const nav = [
             <img src="/brand.webp" width="44" height="44" alt="" />
             MindRest Scriptures
           </a>
-          <a href="/directory">All prayers</a>
+          <a href="/directory/">All prayers</a>
           <a href="/#about">About</a>
           <a
             href="https://www.youtube.com/@MindRestScriptures"

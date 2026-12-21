@@ -147,7 +147,7 @@ const more = {
   ],
   Frustrated: [
     0,
-    "Lord, every attempt seems to meet another obstacle. Help me pause and see a different way forward.",
+    "Lord, every attempt seems to meet another obstacle. When I grow impatient, give me the grace to pause before I speak. Help me see a different way forward.",
   ],
   Guilty: [
     6,

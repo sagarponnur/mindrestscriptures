@@ -10,14 +10,14 @@ export async function GET() {
 
   // Generate an XML <url> block for every emotion
   const emotionUrls = emotions.map(emotion => 
-    `<url><loc>${baseUrl}/prayer-for-${slugify(emotion.name)}</loc></url>`
+    `<url><loc>${baseUrl}/prayer-for-${slugify(emotion.name)}/</loc></url>`
   ).join('');
 
   // Wrap it all in the standard XML sitemap format
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
     <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
       <url><loc>${baseUrl}/</loc></url>
-      <url><loc>${baseUrl}/directory</loc></url>
+      <url><loc>${baseUrl}/directory/</loc></url>
       ${emotionUrls}
     </urlset>`;
 

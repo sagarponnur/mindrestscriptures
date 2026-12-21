@@ -35,7 +35,7 @@ export const prerender = true;
         .slice()
         .sort((a, b) => a.name.localeCompare(b.name))
         .map(({ name }) => (
-          <a data-name={name} href={"/prayer-for-" + slug(name)}>
+          <a data-name={name} href={"/prayer-for-" + slug(name) + "/"}>
             {name}
             <ArrowUpRight size={16} />
           </a>

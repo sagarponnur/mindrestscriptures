@@ -129,6 +129,6 @@ export function topics(day) {
       titles[name],
       "When you feel " + name.toLowerCase(),
     ];
-    return { title, desc, url: "/prayer-for-" + slug(name) };
+    return { title, desc, url: "/prayer-for-" + slug(name) + "/" };
   });
 }
