@@ -25,7 +25,7 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
 
 <Layout
   title="Christian Prayers for Sleep, Anxiety and Peace"
-  description="Find a Christian prayer for how you feel, listen to a personalized audio prayer and read today’s Bible verse."
+  description="Find a Christian prayer for how you feel, listen to free audio prayers and read today’s Bible verse."
   section="home"
 >
   <section class="scene">
@@ -39,20 +39,9 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
           </select>
         </div>
         <h1>
-          <span id="prayer-invitation">How are you<br /><em>feeling today?</em></span>
-          <span id="prayer-rest" hidden>Be still<br /><em>and rest.</em></span>
+          How are you<br /><em>feeling today?</em>
         </h1>
-        <p class="lead" id="prayer-prompt">
-          Choose a feeling and receive a personal audio prayer rooted in
-          Scripture.
-        </p>
-        <p class="lead" id="prayer-next" hidden>
-          You can create another personal prayer tomorrow.
-          <br />
-          <a class="dirlink" href="#verse">Read today’s verse <ArrowRight size={16} /></a>
-          <br />
-          <a class="dirlink" href="#videos">Listen on YouTube <ArrowRight size={16} /></a>
-        </p>
+        <p class="lead">Choose a feeling to read a prayer or listen at your own pace.</p>
         <Generator />
       </div>
     </div>
@@ -87,7 +76,7 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
           <Check class="tick" size={18} />
         </button>
       </div>
-      <span id="feedback" class="sr" role="status"></span>
+      <span id="verse-feedback" class="sr" role="status"></span>
     </div>
   </section>
   <section class="wrap section">
@@ -115,21 +104,12 @@ const icons = [MoonStar, Waves, Heart, CloudSun];
   <div id="about" class="wrap faq">
     <h2>About your prayer</h2>
     <details>
-      <summary>How is my prayer created?</summary>
-      <p>
-        We use AI to create and narrate a Christian prayer based on the feeling
-        you select. You can also read a written prayer or watch a video without
-        using your daily audio prayer.
-      </p>
+      <summary>Which prayer can I listen to?</summary>
+      <p>Quick Prayers take about 20 seconds. For some feelings, you can also choose a Deep Prayer of about three minutes. Both are free to replay. We use AI to help write and narrate these recordings.</p>
     </details>
     <details>
       <summary id="sharing">What information do I share?</summary>
-      <p>
-        Search suggestions run in your browser. When you create a prayer, the
-        selected feeling goes to our prayer service. Keep
-        names and personal details out of the search field. Optional analytics
-        settings are below.
-      </p>
+      <p>Your search stays in this browser. Opening a prayer page or playing a recording can reveal the feeling to our hosting services. Share links only if you’re comfortable sharing that feeling.</p>
     </details>
     <details>
       <summary>Can I listen again?</summary>

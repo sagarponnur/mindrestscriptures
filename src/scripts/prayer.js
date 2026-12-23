@@ -1,4 +1,4 @@
-import { find } from "../data/find.js";
+import { find, slug } from "../data/find.js";
 const el = (id) => document.getElementById(id);
 const field = el("feeling"),
   list = el("matches"),
@@ -6,45 +6,7 @@ const field = el("feeling"),
   status = el("status"),
   audio = el("prayer-audio");
 const fixed = form.parentElement.dataset.emotion;
-const key = "mindrest_prayer_used_date";
-const today = () => {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
-};
-let locked = "",
-  busy = false,
-  options = [],
-  index = -1;
-function check() {
-  try {
-    locked = localStorage.getItem(key) || locked;
-  } catch {}
-  form.hidden = locked === today();
-  const invitation = el("prayer-invitation");
-  if (invitation) {
-    invitation.hidden = form.hidden;
-    el("prayer-prompt").hidden = form.hidden;
-    el("prayer-rest").hidden = !form.hidden;
-    el("prayer-next").hidden = !form.hidden;
-    return;
-  }
-  el("limit").hidden = !form.hidden;
-}
-function lock() {
-  locked = today();
-  try {
-    localStorage.setItem(key, locked);
-  } catch {}
-  check();
-}
-check();
-window.addEventListener("storage", check);
-window.addEventListener("pageshow", check);
-setInterval(check, 60000);
+let options = [], index = -1;
 function hide() {
   if (!field) return;
   list.hidden = true;
@@ -54,9 +16,8 @@ function hide() {
 }
 function select(name) {
   field.value = name;
-  field.focus();
   hide();
-  status.textContent = "";
+  choose(name);
   document
     .querySelectorAll("[data-pick]")
     .forEach((b) =>
@@ -85,6 +46,7 @@ function suggest() {
 }
 if (field) {
   field.oninput = () => {
+    reset();
     document
       .querySelectorAll("[data-pick]")
       .forEach((b) => b.removeAttribute("aria-pressed"));
@@ -127,76 +89,87 @@ if (field) {
     .querySelectorAll("[data-pick]")
     .forEach((b) => (b.onclick = () => select(b.dataset.pick)));
 }
-audio.onerror = () => {
-  audio.hidden = true;
-  el("audio-error").hidden = false;
+const host = "https://api.mindrestscriptures.com";
+let active="", sequence=0, lastId=null;
+function reset(){
+  ++sequence;
+  active="";
+  el("choices").hidden=true;
+  document.dispatchEvent(new Event("mr:reset"));
+}
+audio.onerror=()=>{
+  if(!audio.hasAttribute("src")) return;
+  audio.hidden=true;
+  el("audio-error").hidden=false;
 };
-form.onsubmit = async (e) => {
+form.onsubmit=(e)=>{
   e.preventDefault();
-  check();
-  if (form.hidden || busy) return;
-  let emotion = fixed;
-  if (!fixed) {
-    const text = field.value.trim(),
-      first = text && find(text)[0];
-    if (!first || first.name.toLowerCase() !== text.toLowerCase()) {
-      field.focus();
-      suggest();
-      if (options.length)
-        status.textContent = "Choose a feeling before using your daily prayer.";
-      return;
-    }
-    emotion = first.name;
-    hide();
-  }
-  busy = true;
-  form.querySelectorAll("button,input").forEach((b) => (b.disabled = true));
-  status.textContent = "Preparing your prayer and audio…";
-  try {
-    const response = await fetch(
-      "https://yanissesanabria.com/api/generate.php",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ emotion }),
-        signal: AbortSignal.timeout(90000),
-      },
-    );
-    if (response.status === 429) {
-      status.textContent = "";
-      lock();
-      return;
-    }
-    if (!response.ok) throw Error();
-    const data = await response.json();
-    if (typeof data.text !== "string" || !data.text.trim()) throw Error();
-    el("words").textContent = data.text.replace(/\*\*(.*?)\*\*/g, "$1");
-    audio.hidden = true;
-    el("audio-error").hidden = true;
-    audio.pause();
-    audio.removeAttribute("src");
-    if (
-      typeof data.audio_url === "string" &&
-      /^https:\/\//i.test(data.audio_url)
-    ) {
-      audio.hidden = false;
-      audio.src = data.audio_url;
-    } else {
-      audio.hidden = true;
-      el("audio-error").hidden = false;
-    }
-    status.textContent = "";
-    el("answer").hidden = false;
-    lock();
-    el("answer").querySelector("h2").focus();
-    document.dispatchEvent(
-      new CustomEvent("mr:generated", { detail: emotion }),
-    );
-  } catch {
-    status.textContent =
-      "We couldn’t load your prayer. Please try again or listen on YouTube.";
-  } finally {
-    busy = false;
-    form.querySelectorAll("button,input").forEach((b) => (b.disabled = false));
-  }
+  if(!field) return;
+  const text=field.value.trim();
+  const results=text?find(text):[];
+  if(results.length) select(results[0].name);
+  else { field.focus(); status.textContent="Choose a feeling or browse all prayers."; }
 };
+const valid=(r)=>r && Number.isSafeInteger(r.id) && r.id>0 &&
+  ["quick","deep","short"].includes(r.kind) && typeof r.script==="string" &&
+  r.script.trim() && typeof r.title==="string" && typeof r.audio==="string" &&
+  r.audio.startsWith("audio/"+r.kind+"/") &&
+  /^audio\/(quick|deep|short)\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.mp3$/.test(r.audio);
+function openPrayer(r,play){
+  lastId=r.id;
+  const item={id:"library-"+r.id,title:r.title,text:r.script,
+    reference:[active,r.kind==="deep"?"Deep Prayer":"Quick Prayer",r.scripture].filter(Boolean).join(" · "),
+    url:host+"/"+r.audio,link:"https://mindrestscriptures.com/prayer-for-"+slug(active)+"/#listen-"+r.id};
+  document.dispatchEvent(new CustomEvent("mr:library",{detail:item}));
+  if(play) audio.play().catch(()=>{ /* Native controls remain available. */ });
+}
+function offer(kind,rows){
+  const btn=el(kind);
+  btn.hidden=!rows.length;
+  btn.onclick=()=>{
+    const pool=rows.length>1?rows.filter(r=>r.id!==lastId):rows;
+    if(pool.length)openPrayer(pool[Math.floor(Math.random()*pool.length)],true);
+  };
+}
+async function choose(name,shared=null){
+  reset();
+  active=name;
+  const ticket=sequence;
+  el("choice-name").textContent=name;
+  el("written-link").hidden=!!fixed;
+  el("written-link").href="/prayer-for-"+slug(name)+"/";
+  el("retry").hidden=el("empty-audio").hidden=true;
+  offer("deep",[]);offer("quick",[]);
+  el("choices").hidden=false;
+  status.textContent="Finding recordings…";
+  const ctrl=new AbortController();
+  const timer=setTimeout(()=>ctrl.abort(),10000);
+  try {
+    const res=await fetch(host+"/library.php",{signal:ctrl.signal,credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!res.ok)throw Error();
+    const {prayers}=await res.json();
+    if(ticket!==sequence)return;
+    const rows=prayers.filter(r=>valid(r)&&r.emotion===name);
+    const quick=rows.filter(r=>r.kind==="quick");
+    offer("quick",quick.length?quick:rows.filter(r=>r.kind==="short"));
+    offer("deep",rows.filter(r=>r.kind==="deep"));
+    el("empty-audio").hidden=!!rows.length;
+    el("empty-audio").textContent="The written prayer is available while we prepare audio.";
+    status.textContent="";
+    if(shared){
+      const match=rows.find(r=>r.id===shared);
+      if(match)openPrayer(match,false);
+      else status.textContent="This shared recording is no longer listed.";
+    }
+  }catch{
+    if(ticket!==sequence)return;
+    status.textContent="Audio couldn’t load. You can still read the prayer.";
+    el("retry").hidden=false;
+    el("retry").onclick=()=>choose(name,shared);
+  }finally{clearTimeout(timer);}
+}
+if(fixed){
+  const start=()=>choose(fixed,Number(/^#listen-(\d+)$/.exec(location.hash)?.[1])||null);
+  if(document.readyState==="loading" || document.readyState==="interactive") document.addEventListener("DOMContentLoaded",start,{once:true});
+  else start();
+}

@@ -29,7 +29,7 @@ function message() {
   );
 }
 btn.onclick = async () => {
-  const status = document.getElementById("feedback");
+  const status = document.getElementById("verse-feedback");
   try {
     await navigator.clipboard.writeText(message());
     status.textContent = "Verse copied";

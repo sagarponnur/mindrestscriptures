@@ -7,7 +7,7 @@ import {
   Cloud,
   Heart,
   Wind,
-  ArrowUpRight,
+  Play, Share2,
 } from "@lucide/astro";
 const { name = "" } = Astro.props;
 ---
@@ -34,7 +34,7 @@ const { name = "" } = Astro.props;
             />
             <button class="primary" type="submit">
               <AudioLines />
-              Create prayer
+              Find prayer
             </button>
           </div>
           <div
@@ -60,17 +60,22 @@ const { name = "" } = Astro.props;
         </div>
       </>
     )}
-    {name && (
-      <button class="primary" type="submit">
-        <AudioLines />
-        Create my audio prayer
-      </button>
-    )}
-    <p class="hint">One free personalized audio prayer per day</p>
   </form>
   <div id="status" role="status" aria-live="polite"></div>
+  <div id="choices" hidden>
+    <div class="lib-top"><strong aria-live="polite" id="choice-name"></strong><span>Free listening</span></div>
+    <div class="formats">
+      <button type="button" id="quick" hidden><Play size={18}/><span>Quick Prayer<small>About 20 sec</small></span></button>
+      <button type="button" id="deep" hidden><AudioLines size={21}/><span>Deep Prayer<small>About 3 min</small></span></button>
+    </div>
+    <p id="empty-audio" hidden></p>
+    <button type="button" id="retry" hidden>Try again</button>
+    <div class="lib-bottom"><span>Personal Prayer</span><small>Coming Soon</small></div>
+    <a id="written-link" hidden>Read the written prayer →</a>
+  </div>
   <section id="answer" hidden>
     <h2 tabindex="-1">Your prayer</h2>
+    <p id="reference" hidden></p>
     <audio
       id="prayer-audio"
       aria-label="Listen to your prayer"
@@ -82,26 +87,17 @@ const { name = "" } = Astro.props;
     </p>
     <div class="playtools">
       <button id="favorite" aria-pressed="false"><Heart size={17}/><span>Save prayer</span></button>
+      <button id="share-prayer" hidden><Share2 size={15}/> Share</button>
       <button id="restart">Replay</button>
       <select id="rate" aria-label="Playback speed">
         {[0.75,1,1.25,1.5,2].map(r=><option value={r} selected={r===1}>{r}×</option>)}
       </select>
     </div>
-    <button class="save-reading" id="return-prayer" hidden>Back to my personalized prayer</button>
-    <div id="words"></div>
+    <button class="save-reading" id="return-prayer" hidden>Back to selected prayer</button>
+    <p id="share-result" role="status"></p>
+    <div id="words" tabindex="0" role="region" aria-label="Prayer text"></div>
   </section>
   {name && <button class="save-reading" id="save-reading" aria-pressed="false"><Heart size={17}/><span>Save written prayer</span></button>}
-  <aside id="limit" hidden>
-    You've used today's personalized prayer. Return tomorrow for another.
-    <br />
-    <a
-      href="https://www.youtube.com/@MindRestScriptures"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Listen on YouTube <ArrowUpRight size={16} />
-    </a>
-  </aside>
   {!name && (
     <a href="/directory/" class="dirlink">
       Browse all prayers <ArrowRight size={16} />
@@ -109,3 +105,23 @@ const { name = "" } = Astro.props;
   )}
 </div>
 <script src="../scripts/prayer.js"></script>
+<style>
+#choices{margin:16px 0;padding:16px 18px;background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 22px #0e46300a}
+.lib-top,.lib-bottom,.formats,.formats button{display:flex;align-items:center;gap:10px}
+.lib-top,.lib-bottom{justify-content:space-between;font-size:14px}
+.lib-top strong{font:600 20px var(--serif)}
+.lib-top span,#reference,#share-result,#empty-audio{color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.formats{margin:12px 0;flex-wrap:wrap}
+.formats button{border:1px solid var(--line);border-radius:12px;flex:1 1 145px;text-align:left;background:var(--tint);color:var(--ink);padding:12px 14px;font-weight:700;font-size:15px;line-height:1.4}
+.formats button:hover{border-color:var(--green)}
+.formats button:first-child{background:var(--button);color:white}
+.formats small{display:block;font-weight:400;font-size:13px}
+.lib-bottom{border-top:1px solid var(--line);padding-top:12px;color:var(--muted)}
+.lib-bottom small{font-size:12px;background:var(--tint);border-radius:16px;padding:4px 10px}
+#written-link,#retry{display:inline-block;color:var(--green);margin-top:10px;font-weight:600;font-size:14px}
+#retry{margin:0 0 14px;text-decoration:underline}
+#reference{margin:6px 0 0}
+#words{max-height:45svh;overflow:auto;scrollbar-gutter:stable}
+#answer{margin-top:14px}
+#choices [hidden]{display:none!important}
+</style>

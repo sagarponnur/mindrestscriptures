@@ -194,19 +194,36 @@ function toggle(item) {
 }
 $("favorite").onclick = () => toggle(current);
 if (written) $("save-reading").onclick = () => toggle(written);
-document.addEventListener("mr:generated", (e) => {
-  current = {
-    id: String(Date.now()),
-    title: "Prayer · " + e.detail + " · " + new Date().toLocaleDateString(),
-    text: $("words").textContent,
-    url: voice.getAttribute("src") || "",
-  };
-  sessionPrayer = current;
-  $("answer").querySelector("h2").textContent = "Your prayer";
-  render();
+document.addEventListener("mr:library", (e) => {
+  sessionPrayer = e.detail;
+  read(sessionPrayer);
 });
+document.addEventListener("mr:reset", () => {
+  current = sessionPrayer = null;
+  voice.pause();
+  voice.removeAttribute("src");
+  voice.load();
+  $("answer").hidden = true;
+});
+$("share-prayer").onclick = async () => {
+  if (!current?.link) return;
+  const url=current.link;
+  try {
+    if(navigator.share) await navigator.share({title:current.title,url});
+    else {
+      await navigator.clipboard.writeText(url);
+      $("share-result").textContent="Link copied.";
+    }
+  } catch(err) {
+    if(err.name!=="AbortError") $("share-result").textContent=url;
+  }
+};
 function read(item) {
   current = item;
+  $("reference").textContent = item.reference || "";
+  $("reference").hidden = !item.reference;
+  $("share-prayer").hidden = !item.link;
+  $("share-result").textContent = "";
   voice.pause();
   voice.removeAttribute("src");
   voice.hidden = true;
@@ -217,6 +234,7 @@ function read(item) {
   }
   $("answer").hidden = false;
   $("words").textContent = item.text;
+  $("words").scrollTop=0;
   const heading = $("answer").querySelector("h2");
   heading.textContent = item.title;
   heading.focus({ preventScroll: true });
@@ -268,7 +286,7 @@ function render() {
     if (!items.length)
       box.append(
         title === "Favorites"
-          ? "Save a written or personalized prayer to find it here."
+          ? "Save a written or audio prayer to find it here."
           : "No recent plays saved.",
       );
     for (const item of items) {
