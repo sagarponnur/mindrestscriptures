@@ -114,7 +114,7 @@ const valid=(r)=>r && Number.isSafeInteger(r.id) && r.id>0 &&
   ["quick","deep","short"].includes(r.kind) && typeof r.script==="string" &&
   r.script.trim() && typeof r.title==="string" && typeof r.audio==="string" &&
   r.audio.startsWith("audio/"+r.kind+"/") &&
-  /^audio\/(quick|deep|short)\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.mp3$/.test(r.audio);
+  /^audio\/(quick|deep|short)\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(?:mp3|wav)$/.test(r.audio);
 function openPrayer(r,play){
   lastId=r.id;
   const item={id:"library-"+r.id,title:r.title,text:r.script,
