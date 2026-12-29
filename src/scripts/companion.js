@@ -318,3 +318,62 @@ window.addEventListener("storage", (e) => {
 window.addEventListener("pageshow", (e) => {
   if (e.persisted) sync();
 });
+
+// Keep native controls until the accessible player is connected.
+const playButton = $("play-toggle"), seek = $("prayer-progress");
+const mute = $("voice-mute"), volume = $("voice-volume");
+const prayerTime = $("prayer-time");
+function formatPrayerTime(seconds) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+function displayProgress() {
+  const duration = voice.duration;
+  seek.disabled = !Number.isFinite(duration) || duration <= 0;
+  seek.value = seek.disabled ? "0" : String(100 * voice.currentTime / duration);
+  const total = seek.disabled ? "–:––" : formatPrayerTime(Math.round(duration));
+  const elapsed = voice.ended && !seek.disabled ? total : formatPrayerTime(Math.floor(voice.currentTime || 0));
+  const label = elapsed + " / " + total;
+  if (prayerTime.textContent !== label) prayerTime.textContent = label;
+  seek.setAttribute("aria-valuetext", seek.disabled ? "Loading" : elapsed + " of " + total);
+}
+function reflectPlayback(event) {
+  const playing = !voice.paused && !voice.ended;
+  playButton.classList.toggle("active", playing);
+  playButton.setAttribute("aria-label", playing ? "Pause prayer" : voice.ended ? "Replay prayer" : "Play prayer");
+  $("play-state").textContent = voice.ended ? "Prayer complete" :
+    playing ? (event?.type === "waiting" || voice.readyState < 3 ? "Loading…" : "Playing") :
+    voice.currentTime ? "Paused" : "Ready to listen";
+  displayProgress();
+}
+for (const name of ["loadstart","emptied","play","playing","waiting","pause","ended","canplay","seeked","loadedmetadata"])
+  voice.addEventListener(name, reflectPlayback);
+voice.addEventListener("timeupdate", displayProgress);
+voice.addEventListener("durationchange", displayProgress);
+playButton.onclick = () => {
+  if (!voice.paused && !voice.ended) return voice.pause();
+  if (voice.ended) voice.currentTime = 0;
+  voice.play().catch(() => notify("Couldn’t play this recording. Try again or read the prayer below."));
+};
+seek.oninput = () => {
+  if (!seek.disabled) voice.currentTime = voice.duration * Number(seek.value) / 100;
+  displayProgress();
+};
+function reflectVolume() {
+  const silent = voice.muted || voice.volume === 0;
+  mute.classList.toggle("active", silent);
+  mute.setAttribute("aria-label", silent ? "Unmute prayer" : "Mute prayer");
+  volume.value = String(Math.round(voice.volume * 100));
+}
+voice.addEventListener("volumechange", reflectVolume);
+mute.onclick = () => {
+  if (voice.volume === 0) { voice.volume = 1; voice.muted = false; }
+  else voice.muted = !voice.muted;
+};
+volume.oninput = () => {
+  voice.volume = Number(volume.value) / 100;
+  voice.muted = false;
+};
+reflectPlayback();
+reflectVolume();
+voice.controls = false;
+$("prayer-controls").hidden = false;

@@ -7,7 +7,7 @@ import {
   Cloud,
   Heart,
   Wind,
-  Play, Share2,
+  Play, Pause, Volume2, VolumeX, Share2,
 } from "@lucide/astro";
 const { name = "" } = Astro.props;
 ---
@@ -65,8 +65,8 @@ const { name = "" } = Astro.props;
   <div id="choices" hidden>
     <div class="lib-top"><strong aria-live="polite" id="choice-name"></strong><span>Free listening</span></div>
     <div class="formats">
-      <button type="button" id="quick" hidden><Play size={18}/><span>Quick Prayer<small>About 20 sec</small></span></button>
-      <button type="button" id="deep" hidden><AudioLines size={21}/><span>Deep Prayer<small>About 3 min</small></span></button>
+      <button type="button" id="quick" hidden><Play size={18}/><span>Quick Prayer</span></button>
+      <button type="button" id="deep" hidden><AudioLines size={21}/><span>Deep Prayer</span></button>
     </div>
     <p id="empty-audio" hidden></p>
     <button type="button" id="retry" hidden>Try again</button>
@@ -82,6 +82,24 @@ const { name = "" } = Astro.props;
       controls
       preload="metadata"
     ></audio>
+    <div id="prayer-controls" role="group" aria-label="Prayer playback" hidden>
+      <button type="button" id="play-toggle" aria-label="Play prayer">
+        <Play size={20} fill="currentColor" aria-hidden="true" />
+        <Pause size={20} fill="currentColor" aria-hidden="true" />
+      </button>
+      <div class="timeline">
+        <div class="play-info">
+          <span id="play-state" role="status">Ready to listen</span>
+          <span id="prayer-time" dir="ltr">0:00 / –:––</span>
+        </div>
+        <input type="range" id="prayer-progress" min="0" max="100" value="0" step="0.1" disabled aria-label="Prayer progress" />
+      </div>
+      <button type="button" id="voice-mute" aria-label="Mute prayer">
+        <Volume2 size={20} aria-hidden="true" />
+        <VolumeX size={20} aria-hidden="true" />
+      </button>
+      <input type="range" id="voice-volume" min="0" max="100" value="100" aria-label="Prayer volume" />
+    </div>
     <p id="audio-error" hidden>
       Audio is unavailable. You can still read your prayer below.
     </p>
@@ -115,7 +133,20 @@ const { name = "" } = Astro.props;
 .formats button{border:1px solid var(--line);border-radius:12px;flex:1 1 145px;text-align:left;background:var(--tint);color:var(--ink);padding:12px 14px;font-weight:700;font-size:15px;line-height:1.4}
 .formats button:hover{border-color:var(--green)}
 .formats button:first-child{background:var(--button);color:white}
-.formats small{display:block;font-weight:400;font-size:13px}
+#prayer-controls{display:flex;align-items:center;gap:12px;margin:16px 0;padding:14px;background:var(--tint);border-radius:16px;border:1px solid var(--line)}
+#prayer-controls[hidden],#prayer-audio[hidden]+#prayer-controls,#prayer-audio:not([controls]){display:none}
+#prayer-controls button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;color:var(--green)}
+#prayer-controls #play-toggle{background:var(--button);color:white}
+#prayer-controls button:hover{box-shadow:0 0 0 2px var(--green)}
+#prayer-controls button:not(.active) :global(svg:last-child),#prayer-controls button.active :global(svg:first-child){display:none}
+.timeline{flex:1;min-width:0}
+.play-info{display:flex;align-items:baseline;justify-content:space-between;gap:0 6px;flex-wrap:wrap}
+#prayer-time{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+#play-state{display:block;font-size:13px;font-weight:650;color:var(--ink)}
+#prayer-controls input{display:block;border:none;cursor:pointer;width:100%;min-width:0;accent-color:var(--green);padding:0;margin:0;height:26px;background:transparent}
+#prayer-controls #voice-volume{width:70px}
+#prayer-controls :focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:560px){#prayer-controls{gap:8px;padding:10px}#prayer-controls #voice-volume{display:none}}
 .lib-bottom{border-top:1px solid var(--line);padding-top:12px;color:var(--muted)}
 .lib-bottom small{font-size:12px;background:var(--tint);border-radius:16px;padding:4px 10px}
 #written-link,#retry{display:inline-block;color:var(--green);margin-top:10px;font-weight:600;font-size:14px}
@@ -124,4 +155,5 @@ const { name = "" } = Astro.props;
 #words{max-height:45svh;overflow:auto;scrollbar-gutter:stable}
 #answer{margin-top:14px}
 #choices [hidden]{display:none!important}
+@media(max-width:520px){.playtools{display:grid;grid-template-columns:1fr auto;gap:4px 12px}.playtools button{justify-self:start}#restart{margin-left:0}#share-prayer,#rate{justify-self:end}}
 </style>
